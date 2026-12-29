@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net/http"
 	"time"
 
@@ -96,7 +97,8 @@ func (rl *RateLimiter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if response.KeyId == request.RequestFailed {
 			slog.Debug("Request failed due to rate limit", "queueId", syntax.Id, "uri", r.URL, "platform", syntax.Platform, "endpoint", syntax.Endpoint, "retryAfter", response.RetryAfter)
 			if response.RetryAfter != nil {
-				w.Header().Set("Retry-After", fmt.Sprintf("%d", int(time.Until(*response.RetryAfter).Round(time.Second).Seconds())))
+				seconds := max(0, int64(math.Ceil(time.Until(*response.RetryAfter).Seconds())))
+				w.Header().Set("Retry-After", fmt.Sprintf("%d", seconds))
 			}
 
 			http.Error(w, "Rate limit exceeded", http.StatusTooManyRequests)
